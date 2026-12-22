@@ -63,15 +63,15 @@ class SpreadsheetData(BaseModel):
 
 
 # Helper functions
-import tempfile as _tempfile
-_LO_PROFILE = __import__('os').path.join(_tempfile.gettempdir(), 'libremcp_lo_profile').replace(chr(92), '/')
 # 2026-10-20 Windows soffice 三大坑的对症参数:
 #   -env:UserInstallation=独立profile —— 不与用户 GUI/其他实例共用(共用时等锁挂死=30s 超时的根因,
 #     或命令被转发给已开实例后秒退但文件不出); --norestore 防崩溃恢复对话框在无交互环境挂死;
-#     --nologo/--nolockcheck 减少无谓等待。放函数外算一次。
+#     --nologo/--nolockcheck 减少无谓等待。启动 LibreOffice 时再解析临时目录。
 def _lo_base_args():
+    # MCP discovery and read-only document inspection need no writable profile.
+    profile = Path(tempfile.gettempdir()) / 'libremcp_lo_profile'
     return ['--norestore', '--nologo', '--nolockcheck',
-            '-env:UserInstallation=file:///' + _LO_PROFILE]
+            '-env:UserInstallation=' + profile.as_uri()]
 
 
 def _run_libreoffice_command(args: List[str], timeout: int = 240) -> subprocess.CompletedProcess:
